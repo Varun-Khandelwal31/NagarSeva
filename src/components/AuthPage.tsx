@@ -127,7 +127,21 @@ export function AuthPage({ user, userProfile, showToast, navigateTo, lang = 'en'
       }
     } catch (err: any) {
       console.error('Google Sign In failed:', err);
-      showToast(err.message || 'Google Sign In was cancelled or failed.', 'error');
+      let errMsg = err.message || 'Google Sign In was cancelled or failed.';
+      
+      if (err.code === 'auth/unauthorized-domain') {
+        errMsg = lang === 'en'
+          ? 'This domain is not authorized for OAuth operations. Please go to your Firebase Console -> Authentication -> Settings -> Authorized domains, and add this app URL to the list.'
+          : 'यह डोमेन OAuth के लिए अधिकृत नहीं है। कृपया फायरबेस कंसोल -> प्रमाणीकरण -> सेटिंग्स -> अधिकृत डोमेन में जाएं, और इस ऐप URL को सूची में जोड़ें।';
+      } else if (err.code === 'auth/operation-not-allowed') {
+        errMsg = lang === 'en'
+          ? 'Google Sign-In is not enabled on this Firebase project. Please enable it in your Firebase Console under Authentication > Sign-in method.'
+          : 'इस फायरबेस प्रोजेक्ट पर Google साइन-इन सक्षम नहीं है। कृपया इसे फायरबेस कंसोल में प्रमाणीकरण > साइन-इन विधि के अंतर्गत सक्षम करें।';
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        errMsg = lang === 'en' ? 'Sign-in popup was closed before completing.' : 'साइन-इन पॉपअप पूरा होने से पहले बंद कर दिया गया था।';
+      }
+      
+      showToast(errMsg, 'error');
     } finally {
       setLoading(false);
     }
