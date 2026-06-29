@@ -25,7 +25,7 @@ export function AuthPage({ user, userProfile, showToast, navigateTo, lang = 'en'
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [name, setName] = useState<string>('');
-  const [ward, setWard] = useState<string>('Sardar Ward #3');
+  const [ward, setWard] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
 
   // Setup state for post-Google login profile completion
@@ -33,17 +33,6 @@ export function AuthPage({ user, userProfile, showToast, navigateTo, lang = 'en'
   const [pendingGoogleUid, setPendingGoogleUid] = useState<string>('');
   const [pendingGoogleEmail, setPendingGoogleEmail] = useState<string>('');
   const [pendingGoogleName, setPendingGoogleName] = useState<string>('');
-
-  const delhiWards = [
-    'Sardar Ward #3',
-    'Gandhi Ward #12',
-    'Shivaji Ward #7',
-    'Tagore Ward #15',
-    'Nehru Ward #2',
-    'Shastri Ward #21',
-    'Patel Ward #5',
-    'Azad Ward #18'
-  ];
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,18 +196,17 @@ export function AuthPage({ user, userProfile, showToast, navigateTo, lang = 'en'
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-black uppercase text-slate-400 tracking-wider font-sans">{t.selectDelhiWard}</label>
+              <label className="text-xs font-black uppercase text-slate-400 tracking-wider font-sans">{t.enterCityWard}</label>
               <div className="relative">
                 <MapPin className="absolute left-3.5 top-3 w-5 h-5 text-slate-400" />
-                <select 
+                <input 
+                  type="text"
                   value={ward} 
                   onChange={(e) => setWard(e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a56db]/20 focus:bg-white appearance-none font-semibold text-slate-700"
-                >
-                  {delhiWards.map(w => (
-                    <option key={w} value={w}>{w}</option>
-                  ))}
-                </select>
+                  className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a56db]/20 focus:bg-white font-semibold text-slate-700"
+                  placeholder="e.g. Mumbai, Andheri West"
+                  required
+                />
               </div>
             </div>
 
@@ -297,18 +285,17 @@ export function AuthPage({ user, userProfile, showToast, navigateTo, lang = 'en'
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-black uppercase text-slate-400 tracking-wider">{t.selectDelhiWard}</label>
+                <label className="text-xs font-black uppercase text-slate-400 tracking-wider">{t.enterCityWard}</label>
                 <div className="relative">
                   <MapPin className="absolute left-3.5 top-3 w-5 h-5 text-slate-400" />
-                  <select 
+                  <input 
+                    type="text"
                     value={ward} 
                     onChange={(e) => setWard(e.target.value)}
-                    className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a56db]/20 focus:bg-white font-semibold text-slate-700 appearance-none"
-                  >
-                    {delhiWards.map(w => (
-                    <option key={w} value={w}>{w}</option>
-                    ))}
-                  </select>
+                    className="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1a56db]/20 focus:bg-white font-semibold text-slate-700"
+                    placeholder="e.g. Mumbai, Andheri West"
+                    required
+                  />
                 </div>
               </div>
             </>

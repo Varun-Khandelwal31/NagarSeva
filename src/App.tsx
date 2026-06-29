@@ -147,7 +147,6 @@ export default function App() {
   const [user, setUser] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<{ id: string; name: string; email: string; ward: string } | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
-  const [seeding, setSeeding] = useState<boolean>(false);
   const [userLocation, setUserLocation] = useState<{lat: number; lng: number} | null>(null);
 
   useEffect(() => {
@@ -197,20 +196,8 @@ export default function App() {
               ward: data.ward || 'Shivaji Ward'
             });
           } else {
-            // Create user profile
-            const newProfile = {
-              id: authUser.uid,
-              name: authUser.displayName || 'Citizen',
-              email: authUser.email || '',
-              ward: 'Shivaji Ward'
-            };
-            try {
-              await setDoc(doc(db, 'users', authUser.uid), newProfile);
-              setUserProfile(newProfile);
-            } catch (err) {
-              console.error('Failed to create user profile:', err);
-              setUserProfile(newProfile); // Fallback to local state if write fails
-            }
+            // Profile doesn't exist yet, user needs to complete it on AuthPage
+            setUserProfile(null);
           }
         } catch (err) {
           console.error('Error fetching user profile from Firestore:', err);
@@ -291,98 +278,6 @@ export default function App() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, [user, userProfile]);
-
-  // Seeding realistic starting data
-  const seedInitialIssues = async () => {
-    if (seeding) return;
-    setSeeding(true);
-    try {
-      const initialIssues = [
-        {
-          id: 'seed_issue_1',
-          category: 'Pothole',
-          description: 'Large, dangerous pothole near the main crossing on MG Road, causing traffic bottlenecks and accidents.',
-          latitude: 28.6139,
-          longitude: 77.2090,
-          address: 'MG Road Crossing, New Delhi',
-          urgency: 'High',
-          photo_url: null,
-          ai_category: 'Pothole',
-          ai_severity: 'High',
-          ai_analysis: 'A severe pothole on a major arterial road. High risk of traffic delay and minor accidents.',
-          ai_resolution_suggestion: 'Department: Public Works Department. Timeframe: 3-5 business days. Temporary Measure: Please place warning tape or a barrier around it.',
-          status: 'In Progress',
-          votes: 18,
-          reporter_id: 'seed_reporter_1',
-          reporter_name: 'Anil Kumar (Gandhi Ward #F4A)',
-          created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          resolved_at: null,
-          status_history: [
-            { status: 'Open', timestamp: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
-            { status: 'In Progress', timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() }
-          ],
-          voted_users: []
-        },
-        {
-          id: 'seed_issue_2',
-          category: 'Streetlight',
-          description: 'Streetlight is flickering continuously and then going completely dark during night hours. Safety hazard for women and kids.',
-          latitude: 28.6200,
-          longitude: 77.2150,
-          address: 'Sector 4 main park walkway, New Delhi',
-          urgency: 'Medium',
-          photo_url: null,
-          ai_category: 'Streetlight',
-          ai_severity: 'Medium',
-          ai_analysis: 'Flickering and non-functional street lamp causing localized low-visibility pockets.',
-          ai_resolution_suggestion: 'Department: Power & Electricity Dept. Timeframe: 5-7 business days. Temporary Measure: Ensure you walk in groups and use smartphone flashlights.',
-          status: 'Open',
-          votes: 8,
-          reporter_id: 'seed_reporter_2',
-          reporter_name: 'Pooja Sharma (Sardar Ward #A1B)',
-          created_at: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-          resolved_at: null,
-          status_history: [
-            { status: 'Open', timestamp: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString() }
-          ],
-          voted_users: []
-        },
-        {
-          id: 'seed_issue_3',
-          category: 'Garbage',
-          description: 'Massive garbage pile accumulated over the last week. Stray animals dispersing trash everywhere, foul smell.',
-          latitude: 28.6080,
-          longitude: 77.2000,
-          address: 'Pocket B Market entrance, New Delhi',
-          urgency: 'Critical',
-          photo_url: null,
-          ai_category: 'Garbage',
-          ai_severity: 'Critical',
-          ai_analysis: 'Large, unmanaged civic solid waste dump blocking public market pathways and creating health hazards.',
-          ai_resolution_suggestion: 'Department: Municipal Corporation Waste Mgmt. Timeframe: 24-48 hours. Temporary Measure: Avoid leaving edible food waste exposed; keep bags tightly sealed.',
-          status: 'Open',
-          votes: 24,
-          reporter_id: 'seed_reporter_3',
-          reporter_name: 'Vikram Singh (Shivaji Ward #C7D)',
-          created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-          resolved_at: null,
-          status_history: [
-            { status: 'Open', timestamp: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString() }
-          ],
-          voted_users: []
-        }
-      ];
-
-      for (const item of initialIssues) {
-        await setDoc(doc(db, 'issues', item.id), item);
-      }
-    } catch (err) {
-      console.error('Failed to seed initial issues:', err);
-    } finally {
-      setSeeding(false);
-      setLoading(false);
-    }
-  };
 
   const showToast = (message: string, type: 'success' | 'error' = 'success') => {
     setNotification({ message, type });
