@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents an authenticated citizen on NagarSeva",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique user ID matching Firebase Auth UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name of the citizen"
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified email address of the citizen"
+        },
+        "ward": {
+          "type": "string",
+          "description": "The administrative ward number or area name of the citizen"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of profile creation"
+        }
+      },
+      "required": ["id", "name", "email", "ward", "createdAt"]
+    },
+    "Issue": {
+      "title": "Issue",
+      "description": "A hyperlocal civic issue reported by a citizen",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the reported issue"
+        },
+        "category": {
+          "type": "string",
+          "description": "Type of issue (e.g. Pothole, Streetlight, Garbage, etc.)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Full textual description of the problem"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "GPS latitude coordinates of the issue location"
+        },
+        "longitude": {
+          "type": "number",
+          "description": "GPS longitude coordinates of the issue location"
+        },
+        "address": {
+          "type": "string",
+          "description": "Human-readable address corresponding to the location"
+        },
+        "urgency": {
+          "type": "string",
+          "description": "User reported urgency level"
+        },
+        "photo_url": {
+          "type": "string",
+          "description": "Base64 string or public URL of the uploaded issue photo"
+        },
+        "ai_category": {
+          "type": "string",
+          "description": "Gemini AI-categorized issue type"
+        },
+        "ai_severity": {
+          "type": "string",
+          "description": "Gemini AI-assessed severity level"
+        },
+        "ai_analysis": {
+          "type": "string",
+          "description": "Brief text analysis from Gemini"
+        },
+        "ai_resolution_suggestion": {
+          "type": "string",
+          "description": "Department, timeframe, and temporary actions suggested by Gemini"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "In Progress", "Resolved"],
+          "description": "Current workflow state of the reported issue"
+        },
+        "votes": {
+          "type": "number",
+          "description": "Number of community upvotes for this issue"
+        },
+        "reporter_id": {
+          "type": "string",
+          "description": "UID of the citizen who reported the issue"
+        },
+        "reporter_name": {
+          "type": "string",
+          "description": "Display name of the citizen who reported the issue"
+        },
+        "created_at": {
+          "type": "string",
+          "description": "ISO timestamp of submission"
+        },
+        "resolved_at": {
+          "type": "string",
+          "description": "ISO timestamp when resolved, or null"
+        }
+      },
+      "required": ["id", "category", "description", "latitude", "longitude", "address", "urgency", "status", "votes", "reporter_id", "reporter_name", "created_at"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile collection"
+    },
+    "/issues/{issueId}": {
+      "schema": "Issue",
+      "description": "Public community issue reports"
+    }
+  }
+}
