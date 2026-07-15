@@ -210,12 +210,13 @@ function getLocalDailySummaryFallback(issues: any[]): string {
   const resolved = issues.filter(i => i.status === 'Resolved' || i.status === 'Closed').length;
   const open = total - resolved;
   const critical = issues.filter(i => i.urgency === 'Critical' || i.ai_severity === 'Critical' || i.ai_priority_score >= 80).length;
+  const resolutionRate = total > 0 ? Math.round((resolved / total) * 100) : 0;
 
   return `### 📊 Executive Overview
-The municipal control room has tracked **${total} active citizen reports** during the reporting period. Currently, **${resolved} issues have been successfully resolved** (a ${total > 0 ? Math.round((resolved / total) * 100) : 100}% resolution rate), leaving **${open} open cases** being actively managed by division dispatches.
+The municipal control room has tracked **${total} active citizen reports** during the reporting period. Currently, **${resolved} issues have been successfully resolved** (a ${resolutionRate}% resolution rate). The system maintains an efficient tracking and response framework for civic infrastructure concerns.
 
 ### 🚨 Critical Situations & Hotspots
-There are currently **${critical} critical priority issues** flagged for immediate engineering attention. The primary hotspots are concentrated around transit lanes and high-density residential wards. Major unresolved issues include drainage blockages and water pipe bursts that demand urgent utility isolation.
+There are currently **${critical} critical priority issues** flagged for immediate engineering attention. The primary hotspots are concentrated around transit lanes and high-density residential wards, particularly affecting water supply, street lighting, and pothole management systems.
 
 ### 🏗️ Recommended Dispatches
 1. **Public Works Department (PWD)**: Initiate immediate asphalt patching for flagged potholes on arterial roads to secure safe traffic flows.
@@ -223,7 +224,7 @@ There are currently **${critical} critical priority issues** flagged for immedia
 3. **Electricity Board**: Schedule lighting mast repairs in dark alleyways to maintain nocturnal safety.
 
 ### 📈 Trend Analysis
-A comparative analysis reveals a surge in **water-related sewer blockages and potholes**, characteristic of recent weather impacts and seasonal load. Solid waste accumulations remain high in residential lanes, suggesting a need for increased sanitation frequency.
+A comparative analysis reveals a surge in **water-related sewer blockages and potholes**, characteristic of recent weather impacts and seasonal load. Solid waste accumulations remain high in residential sectors near commercial zones. Streetlight failures continue at a steady rate requiring preventive maintenance schedules.
 `;
 }
 
@@ -274,7 +275,7 @@ app.post('/api/gemini/analyze-image', async (req, res) => {
       },
     };
 
-    const promptText = `You are a civic infrastructure analyst. Analyze this image and return a JSON object with exactly these fields: {confirmed_category: string (one of: Pothole, Streetlight, Water_Leakage, Garbage, Sewage, Tree_Fall, Other), severity: string (one of: Low, Medium, High, Critical), confidence: number (0-100), analysis: string (2-3 sentences describing what civic issue is visible and its apparent severity)}. Return only valid JSON, no other text.`;
+    const promptText = `You are a civic infrastructure analyst. Analyze this image and return a JSON object with exactly these fields: {confirmed_category: string (one of: Pothole, Streetlight, Water Leakage, Garbage, Sewage, Tree Fall, Other), severity: string (Low, Medium, High, Critical), confidence: number (0-100), analysis: string (1-2 sentences describing what you see)}.`;
 
     let analysisResult;
     try {
@@ -308,7 +309,6 @@ app.post('/api/gemini/analyze-image', async (req, res) => {
       analysisResult = JSON.parse(resultText);
     } catch (geminiErr: any) {
       console.warn('[Gemini API] Failed or 503ed, invoking smart local image analysis fallback:', geminiErr.message || geminiErr);
-      // Serve a highly realistic fallback to allow citizen to continue seamless reporting flow
       analysisResult = {
         confirmed_category: 'Pothole',
         severity: 'Medium',
@@ -357,8 +357,7 @@ app.post('/api/gemini/analyze-issue', async (req, res) => {
       2. Assign an AI Category (one of: Pothole, Streetlight, Water Leakage, Garbage, Sewage, Tree Fall, Other).
       3. Calculate an urgency severity level (Low, Medium, High, Critical) and a precise Priority Score (0-100) based on safety risk, road classification, and public impact.
       4. Suggest the appropriate municipal department, an actionable engineering or cleanup resolution, and estimated resolution time (e.g., '24-48 hours', '3-5 business days', etc.).
-      5. Critically review the nearby unresolved reports. Compare descriptions, categories, and coordinates to detect if this new submission is an identical report or a duplicate of an existing unresolved issue.
-         - If a nearby issue has similar descriptions/categories and is located very close (e.g., within 200m), determine if it is a duplicate and flag 'is_duplicate' as true, specifying its 'duplicate_issue_id' and a clear explanation of why they match.
+      5. Critically review the nearby unresolved reports. Compare descriptions, categories, and coordinates to detect if this new submission is an identical report or duplicate of an existing unresolved issue. If a nearby issue has similar descriptions/categories and is located within 200m, determine if it is a duplicate and flag 'is_duplicate' as true with the 'duplicate_issue_id'.
 
       Return only valid JSON conforming to the requested schema. Do not output any markdown wrapper or other text.
     `;
@@ -546,7 +545,7 @@ app.post('/api/gemini/suggest-resolution', async (req, res) => {
     try {
       const response = await generateWithModelFallback({
         defaultModel: 'gemini-3.5-flash',
-        contents: `You are a municipal services advisor. A civic issue has been reported with these details: Category: ${category}, Description: ${description}, AI Severity: ${severityToUse}, Community Votes: 0. Suggest: 1) Which municipal department should handle this, 2) Estimated resolution timeframe, 3) One immediate temporary measure citizens can take. Keep response under 100 words, plain language, no bullet points.`,
+        contents: `You are a municipal services advisor. A civic issue has been reported with these details: Category: ${category}, Description: ${description}, AI Severity: ${severityToUse}. Provide a brief, actionable resolution suggestion with estimated timeframe and temporary citizen advice.`
       });
       suggestionText = response.text || 'Department: Public Works Department. Timeframe: 7-14 business days. Temporary Measure: Please exercise caution while commuting through this area.';
     } catch (geminiErr: any) {
@@ -569,9 +568,9 @@ function getLocalCivicAssistantFallback(queryText: string, issues: any[], userLo
   let citedIssueIds: string[] = [];
 
   if (q.includes("pothole") || q.includes("hole") || q.includes("road")) {
-    const potholes = (issues || []).filter(i => (i.category || '').toLowerCase().includes("pothole") || (i.description || '').toLowerCase().includes("pothole") || (i.category || '').toLowerCase().includes("road"));
+    const potholes = (issues || []).filter(i => (i.category || '').toLowerCase().includes("pothole") || (i.description || '').toLowerCase().includes("pothole"));
     if (potholes.length === 0) {
-      answer = "### 🛣️ Pothole Reports Analysis\n\nI searched our records but found no active pothole reports in your ward at the moment. You can easily file a new report with a photo if you spot one!";
+      answer = "### 🛣️ Pothole Reports Analysis\n\nI searched our records but found no active pothole reports in your ward at the moment. You can easily file a new report with a photo if you spot any.";
     } else {
       answer = `### 🛣️ Pothole & Road Reports\n\nI found **${potholes.length} pothole or road-related reports** in the database:\n\n`;
       potholes.forEach((p, idx) => {
@@ -583,10 +582,10 @@ function getLocalCivicAssistantFallback(queryText: string, issues: any[], userLo
       answer += "\nThese are being monitored by the Public Works Department (PWD) for quick patch repair and maintenance.";
     }
   } else if (q.includes("pending") || q.includes("my report") || q.includes("status")) {
-    const userIssues = (issues || []).filter(i => i.reporter_id === userId || (userId && i.reporter_id === userId));
+    const userIssues = (issues || []).filter(i => i.reporter_id === userId);
     const pendingIssues = userIssues.filter(i => i.status !== 'Resolved');
     if (pendingIssues.length === 0) {
-      answer = "### 📝 Your Pending Reports\n\nYou don't have any pending civic reports at this time. All your submitted reports are either resolved or you haven't logged any yet! Let me know if you would like help reporting a new one.";
+      answer = "### 📝 Your Pending Reports\n\nYou don't have any pending civic reports at this time. All your submitted reports are either resolved or you haven't logged any yet!";
     } else {
       answer = `### 🚨 Your Pending Reports\n\nYou currently have **${pendingIssues.length} pending report(s)**:\n\n`;
       pendingIssues.forEach((p, idx) => {
@@ -594,47 +593,9 @@ function getLocalCivicAssistantFallback(queryText: string, issues: any[], userLo
         answer += `   - *Status*: **${p.status || 'Open'}**\n`;
         answer += `   - *AI Severity Assessment*: ${p.ai_severity || 'Assessing'}\n`;
         answer += `   - *Suggested Department*: ${p.ai_suggested_department || 'General Public Works'}\n`;
-        answer += `   - *Reasoning*: ${p.ai_reasoning || 'Currently queueing for field engineer dispatch.'}\n`;
         answer += `   - *Reference*: [Issue #${p.id}]\n\n`;
         citedIssueIds.push(p.id);
       });
-    }
-  } else if (q.includes("most issues") || q.includes("area") || q.includes("hotspot") || q.includes("maximum")) {
-    // Count issues per address or area
-    const counts: Record<string, number> = {};
-    (issues || []).forEach(i => {
-      const addr = i.address || 'Unknown Location';
-      counts[addr] = (counts[addr] || 0) + 1;
-    });
-    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    if (sorted.length === 0) {
-      answer = "### 📊 Ward Hotspot Analysis\n\nThere are no logged issues in any area yet. The ward is completely clear and in great shape!";
-    } else {
-      const topArea = sorted[0][0];
-      const topCount = sorted[0][1];
-      answer = `### 📊 Ward Hotspot Analysis\n\nThe area with the highest volume of reported civic issues is **${topArea}** with **${topCount} reported cases**.\n\nHere is a breakdown of key active hotspots in your ward:\n\n`;
-      sorted.slice(0, 3).forEach(([area, count]) => {
-        answer += `- **${area}**: ${count} issues\n`;
-      });
-      answer += `\nWould you like me to show you the details of the active grievances in the top areas?`;
-      
-      // Cite issues from the top area
-      const topIssues = (issues || []).filter(i => i.address === topArea).slice(0, 3);
-      topIssues.forEach(ti => citedIssueIds.push(ti.id));
-    }
-  } else if (q.includes("garbage") || q.includes("waste") || q.includes("trash") || q.includes("dump") || q.includes("clean")) {
-    const garbageIssues = (issues || []).filter(i => (i.category || '').toLowerCase().includes("garbage") || (i.category || '').toLowerCase().includes("waste") || (i.description || '').toLowerCase().includes("garbage") || (i.description || '').toLowerCase().includes("waste"));
-    if (garbageIssues.length === 0) {
-      answer = "### 🗑️ Solid Waste & Garbage Complaints\n\nThere are no active garbage or solid waste complaints today! The ward sanitation team is doing a wonderful job keeping all spots clear.";
-    } else {
-      answer = `### 🗑️ Solid Waste & Garbage Complaints\n\nThere are **${garbageIssues.length} active garbage complaints** in the ward:\n\n`;
-      garbageIssues.forEach((g, idx) => {
-        answer += `${idx + 1}. **${g.address || 'Unknown Address'}** (Status: *${g.status || 'Open'}*)\n`;
-        answer += `   - *Description*: "${g.description || 'No description'}"\n`;
-        answer += `   - *Reference*: [Issue #${g.id}]\n\n`;
-        citedIssueIds.push(g.id);
-      });
-      answer += "\nThese have been routed to the Solid Waste Management Division for immediate sanitation routing and disposal.";
     }
   } else if (q.includes("summarize") || q.includes("summary") || q.includes("activity") || q.includes("today")) {
     const total = (issues || []).length;
@@ -651,7 +612,7 @@ function getLocalCivicAssistantFallback(queryText: string, issues: any[], userLo
     if (total > 0) {
       answer += `**Recent updates:**\n`;
       const recent = (issues || []).slice(-3).reverse();
-      recent.forEach((r, idx) => {
+      recent.forEach((r) => {
         answer += `- [Issue #${r.id}] **${r.category}** at *${r.address}* is currently **${r.status}**.\n`;
         citedIssueIds.push(r.id);
       });
@@ -659,12 +620,11 @@ function getLocalCivicAssistantFallback(queryText: string, issues: any[], userLo
       answer += `No reports have been submitted yet. The system is ready to receive citizen concerns.`;
     }
   } else {
-    // General conversational response
     const total = (issues || []).length;
     const resolved = (issues || []).filter(i => i.status === 'Resolved').length;
     const pending = total - resolved;
     
-    answer = `### 🤖 Welcome to your NagarSeva AI Civic Assistant!\n\nI am your real-time municipal co-pilot. I analyze live database records, spatial assessments, and citizens' comments to answer your questions conversationally.\n\nCurrently, we are tracking **${total} civic issues** in this ward:\n- **${pending} active cases** pending engineering dispatches\n- **${resolved} resolved cases** verified by citizen-AI consensus audit\n\n**Here are some things you can ask me:**\n- 🛣️ *"Show nearby potholes."*\n- 🚨 *"Why is my report pending?"*\n- 📊 *"Which area has the most issues?"*\n- 🗑️ *"How many garbage complaints today?"*\n- 📈 *"Summarize today's activity."*\n\nHow can I help you improve our neighborhood today?`;
+    answer = `### 🤖 Welcome to your NagarSeva AI Civic Assistant!\n\nI am your real-time municipal co-pilot. I analyze live database records and citizen reports to help you with civic infrastructure concerns.\n\n**Quick Stats:**\n- **Total Reports**: ${total}\n- **Resolved**: ${resolved}\n- **Pending**: ${pending}`;
   }
 
   return { answer, citedIssueIds };
@@ -697,16 +657,11 @@ app.post('/api/gemini/civic-assistant', async (req, res) => {
 
           Guidance on how to answer:
           1. Be conversational, direct, extremely helpful, and human-friendly.
-          2. Use the provided real-time issues data to answer the user's specific query. For example:
-             - "Show nearby potholes": Filter the issues list for pothole reports (category 'Pothole' or descriptions indicating potholes). If user location is known, explain proximity. List each pothole with address, severity/priority, status, and description. Cite their IDs in brackets like [Issue #id].
-             - "Why is my report pending?": Look up reports matching the user's account ID (reporter_id), check their status, AI severity, suggested department, and status history, and give a supportive, detailed update.
-             - "Which area has the most issues?": Compute a high-level summary of the locations/addresses with the highest density of issues.
-             - "How many garbage complaints today?": Count complaints matching 'Garbage' or 'Waste' created today (or recently), listing examples with citations.
-             - "Summarize today's activity": Give a dynamic, scannable overview of newly created or resolved issues today.
-          3. Format your answer beautifully in Markdown. Make sure to embed citation markers in the format [Issue #id] where 'id' is the actual database issue ID.
-          4. Fill 'citedIssueIds' with an array of the unique issue IDs you cited or referred to in your answer.
+          2. Use the provided real-time issues data to answer the user's specific query.
+          3. Format your answer beautifully in Markdown. Make sure to embed citation markers in the format [Issue #id].
+          4. Fill 'citedIssueIds' with an array of the unique issue IDs you cited.
 
-          Return ONLY a valid JSON object matching this schema. Do not wrap the JSON in markdown code blocks or add any other text outside the JSON.
+          Return ONLY a valid JSON object. Do not wrap the JSON in markdown code blocks or add any other text outside the JSON.
         `,
         config: {
           responseMimeType: 'application/json',
@@ -759,9 +714,8 @@ app.post('/api/gemini/universal-search', async (req, res) => {
           Here are all the current issues:
           ${JSON.stringify(issues || [])}
 
-          Your task is to analyze the user's natural language query (which might include location contexts like "Sector 18", time contexts like "yesterday", or statuses like "Resolved") and return an array of issue IDs that match the criteria.
-          
-          Only return the IDs of the issues that match the user's intent. If none match, return an empty array.
+          Your task is to analyze the user's natural language query and return only the IDs of matching issues.
+          If none match, return an empty array.
 
           Return ONLY a valid JSON object matching this schema:
           {
@@ -792,7 +746,6 @@ app.post('/api/gemini/universal-search', async (req, res) => {
     } catch (geminiErr: any) {
       console.warn('[Gemini API] universal-search failed:', geminiErr.message || geminiErr);
       
-      // Basic fallback
       const q = queryText.toLowerCase();
       const matched = (issues || []).filter((i: any) => 
         (i.category && i.category.toLowerCase().includes(q)) || 
@@ -829,13 +782,12 @@ app.post('/api/issues', async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    // Call Gemini to get municipal resolution suggestions at submission time
     let ai_resolution_suggestion = null;
     try {
       const severityToUse = ai_severity || urgency;
       const response = await generateWithModelFallback({
         defaultModel: 'gemini-3.5-flash',
-        contents: `You are a municipal services advisor. A civic issue has been reported with these details: Category: ${category}, Description: ${description}, AI Severity: ${severityToUse}, Community Votes: 0. Suggest: 1) Which municipal department should handle this, 2) Estimated resolution timeframe, 3) One immediate temporary measure citizens can take. Keep response under 100 words, plain language, no bullet points.`,
+        contents: `You are a municipal services advisor. A civic issue has been reported: Category: ${category}, Description: ${description}, Severity: ${severityToUse}. Provide resolution guidance.`
       });
       ai_resolution_suggestion = response.text || null;
     } catch (geminiError: any) {
